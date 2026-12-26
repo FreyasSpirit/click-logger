@@ -38,6 +38,24 @@ final class GameText
 		MenuAction.EXAMINE_OBJECT
 	);
 
+	/**
+	 * Interfaces whose widgets are trusted to describe themselves, because their options and names vary too much to
+	 * list, such as item teleports and spells. Another plugin could change or add widgets in any interface, so
+	 * everywhere else only fixed text is kept: ClickLine's game words, and the names below.
+	 */
+	private static final Set<Integer> SELF_DESCRIBING_INTERFACES = ImmutableSet.of(
+		InterfaceID.INVENTORY,
+		InterfaceID.WORNITEMS,
+		InterfaceID.EQUIPMENT_SIDE,
+		InterfaceID.PRAYERBOOK,
+		InterfaceID.QUICKPRAYER,
+		InterfaceID.MAGIC_SPELLBOOK,
+		InterfaceID.COMBAT_INTERFACE
+	);
+
+	/** Names of buttons outside those interfaces, such as the orbs. */
+	private static final Set<String> BUTTON_NAMES = ImmutableSet.of("Quick-prayers", "Special Attack");
+
 	private final Set<String> options;
 	private final Set<String> names;
 
@@ -136,6 +154,18 @@ final class GameText
 
 	private static GameText ofWidget(Client client, Widget widget, int itemId)
 	{
+		boolean selfDescribing =
+			SELF_DESCRIBING_INTERFACES.contains(WidgetUtil.componentToInterface(widget.getId()));
+		Set<String> options = selfDescribing ? widgetOptions(widget) : ImmutableSet.of();
+		if (itemId > 0)
+		{
+			return new GameText(options, itemNames(client, itemId));
+		}
+		return new GameText(options, selfDescribing ? nameSet(widget.getName()) : BUTTON_NAMES);
+	}
+
+	private static Set<String> widgetOptions(Widget widget)
+	{
 		ImmutableSet.Builder<String> options = ImmutableSet.builder();
 		addAll(options, widget.getActions());
 		if (widget.getSubOps() != null)
@@ -145,21 +175,7 @@ final class GameText
 				addAll(options, subOptions);
 			}
 		}
-		return new GameText(options.build(), widgetNames(client, widget, itemId));
-	}
-
-	private static Set<String> widgetNames(Client client, Widget widget, int itemId)
-	{
-		if (itemId > 0)
-		{
-			return itemNames(client, itemId);
-		}
-		if (WidgetUtil.componentToInterface(widget.getId()) == InterfaceID.BANKMAIN)
-		{
-			// Bank plugins add their own widgets here, named with free text such as a bank tag
-			return ImmutableSet.of();
-		}
-		return nameSet(widget.getName());
+		return options.build();
 	}
 
 	private static Set<String> itemNames(Client client, int itemId)

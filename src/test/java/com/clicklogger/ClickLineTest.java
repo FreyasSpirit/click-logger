@@ -167,6 +167,8 @@ public class ClickLineTest
 		assertEquals("Withdraw-10000", bankOption("Withdraw-10000"));
 		assertEquals("Withdraw-All-but-1", bankOption("Withdraw-All-but-1"));
 		assertEquals("Deposit-X", bankOption("Deposit-X"));
+		assertEquals("Buy 50", bankOption("Buy 50"));
+		assertEquals("player", bankOption("Buy Zezima"));
 		assertEquals("player", bankOption("Withdraw-Zezima"));
 		assertEquals("player", bankOption("Withdraw-1 for Zezima"));
 	}

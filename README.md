@@ -19,7 +19,8 @@ By default only combat clicks are logged. Skilling and other clicks can be turne
   by other plugins, both the option and the target are written as `player`. Item ids are still logged there.
   Even from those sources, text is only kept if it matches what the game itself defines for the thing you clicked,
   because other plugins can rewrite the game's own menu text. For example, Pet Info adds the owner's name to a pet's
-  Examine option. A harmless label that another plugin has changed may therefore also show as `player`.
+  Examine option. Buttons outside the inventory, worn items, prayers, spellbook and combat options are checked against
+  a fixed list of words. A harmless label that isn't recognised may therefore also show as `player`.
   Other players' hitsplats are never written. Hitsplats you deal or take are used only to time the combat window.
 - It never logs clicks on the Bank PIN interface, and writes nothing while you are not logged in.
 - It never uploads anything. The logs stay on your computer.

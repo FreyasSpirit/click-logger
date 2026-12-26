@@ -35,11 +35,23 @@ final class ClickLine
 	private static final Set<String> GAME_WORDS = ImmutableSet.of(
 		"Walk here", "Cancel", "Set heading", "Use", "Cast", "Examine", "Take",
 		// On other players
-		"Attack", "Follow", "Trade with", "Challenge", "Fight", "Report"
+		"Attack", "Follow", "Trade with", "Challenge", "Fight", "Report",
+		// Items, while the bank is open
+		"Wear", "Wield", "Equip", "Eat", "Drink", "Fill", "Empty", "Empty-to-bank",
+		// Bank, seed vault, shop, Grand Exchange and make-X
+		"Deposit inventory", "Deposit worn items", "Search", "View all items", "View tab", "View tag tab",
+		"Toggle expanded bank tabs", "Placeholder", "Release", "Take-all", "Value", "Offer", "Collect", "Make",
+		// Orbs
+		"Activate", "Deactivate", "Toggle Run",
+		// Side panel tabs
+		"Combat Options", "Skills", "Character Summary", "Quest List", "Inventory", "Worn Equipment", "Prayer",
+		"Magic", "Chat-channel", "Your Clan", "Friends List", "Ignore List", "Account Management", "Settings",
+		"Emotes", "Music Player", "Logout"
 	);
 
-	/** Bank options. The clicked widget doesn't always list them, but with only an amount they can't hold a name. */
-	private static final Pattern BANK_AMOUNT_OPTION = Pattern.compile("(Withdraw|Deposit)-(\\d+|X|All|All-but-1)");
+	/** Bank and shop options with an amount. Only an amount may follow, so they can't hold a name. */
+	private static final Pattern AMOUNT_OPTION =
+		Pattern.compile("(Withdraw|Deposit)-(\\d+|X|All|All-but-1)|(Buy|Sell) \\d+");
 
 	/** Game-defined actions whose option is a game verb (Attack, Trade with) and whose target, if any, is a player's name. */
 	private static final Set<MenuAction> PLAYER_TARGET_ACTIONS = EnumSet.of(
@@ -206,7 +218,7 @@ final class ClickLine
 		boolean trusted = isTrustedSource(type, interfaceId)
 			|| (interfaceId == NO_INTERFACE && PLAYER_TARGET_ACTIONS.contains(type));
 		boolean gameOption = GAME_WORDS.contains(option)
-			|| BANK_AMOUNT_OPTION.matcher(option).matches()
+			|| AMOUNT_OPTION.matcher(option).matches()
 			|| clicked.hasOption(option);
 		return trusted && gameOption ? option : PLAYER;
 	}

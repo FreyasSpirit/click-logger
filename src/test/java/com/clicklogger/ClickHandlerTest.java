@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
@@ -240,6 +241,39 @@ public class ClickHandlerTest
 		String[] fields = writtenFields();
 		assertEquals("View tag tab", fields[OPTION_FIELD]);
 		assertEquals("player", fields[TARGET_FIELD]);
+	}
+
+	@Test
+	public void pluginTextOnButtonsIsRedacted()
+	{
+		// The widget itself says "Zezima", as if another plugin had added or changed it
+		for (int interfaceId : new int[]{InterfaceID.BANKMAIN, InterfaceID.BANKSIDE, InterfaceID.SEED_VAULT,
+			InterfaceID.SHOPMAIN, InterfaceID.GE_OFFERS, InterfaceID.ORBS, InterfaceID.STATS, InterfaceID.TOPLEVEL})
+		{
+			clearInvocations(writer);
+			click(widgetEntry(interfaceId, "Visit Zezima", "Zezima", ClickLine.NO_ITEM));
+			String[] fields = writtenFields();
+			assertEquals("option in interface " + interfaceId, "player", fields[OPTION_FIELD]);
+			assertEquals("target in interface " + interfaceId, "player", fields[TARGET_FIELD]);
+		}
+	}
+
+	@Test
+	public void orbNamesAreKept()
+	{
+		click(widgetEntry(InterfaceID.ORBS, "Activate", "Quick-prayers", ClickLine.NO_ITEM));
+		String[] fields = writtenFields();
+		assertEquals("Activate", fields[OPTION_FIELD]);
+		assertEquals("Quick-prayers", fields[TARGET_FIELD]);
+	}
+
+	@Test
+	public void bankItemsKeepTheirNameAndAmount()
+	{
+		click(widgetEntry(InterfaceID.BANKMAIN, "Withdraw-1", "<col=ff9040>Shark</col>", 385));
+		String[] fields = writtenFields();
+		assertEquals("Withdraw-1", fields[OPTION_FIELD]);
+		assertEquals("Shark", fields[TARGET_FIELD]);
 	}
 
 	@Test
