@@ -213,11 +213,14 @@ public class ClickLoggerPlugin extends Plugin
 
 		boolean entryIsPlayer = entry.getPlayer() != null || entry.getActor() instanceof Player;
 
-		String option = ClickLine.redactOption(type, ClickLine.clean(event.getMenuOption()), interfaceId);
-		String target = ClickLine.redactTarget(type, ClickLine.clean(event.getMenuTarget()), entryIsPlayer, interfaceId);
+		int itemId = ClickLine.itemId(type, event.getItemId(), event.getId(), interfaceId);
+
+		GameText clicked = GameText.ofClick(client, type, npc, widget, event.getId(), itemId);
+		String option = ClickLine.redactOption(type, ClickLine.clean(event.getMenuOption()), interfaceId, clicked);
+		String target = ClickLine.redactTarget(type, ClickLine.clean(event.getMenuTarget()), entryIsPlayer, interfaceId,
+			clicked, GameText.ofSelection(client));
 		String npcField = npc == null ? ClickLine.NO_NPC : ClickLine.npcField(npc.getId(), npc.getIndex());
 		String typeName = type == null ? "UNKNOWN" : type.name();
-		int itemId = ClickLine.itemId(type, event.getItemId(), event.getId(), interfaceId);
 
 		String prefix = tick + " " + timestampFormat.format(new Date()) + "\t";
 		String line = ClickLine.formatClickLine(prefix, player, option, target, typeName,
@@ -264,11 +267,7 @@ public class ClickLoggerPlugin extends Plugin
 
 	private static boolean hasAttackOption(NPC npc)
 	{
-		NPCComposition composition = npc.getTransformedComposition();
-		if (composition == null)
-		{
-			composition = npc.getComposition();
-		}
+		NPCComposition composition = GameText.currentComposition(npc);
 		if (composition == null || composition.getActions() == null)
 		{
 			return false;

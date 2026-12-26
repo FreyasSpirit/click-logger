@@ -13,6 +13,7 @@ import net.runelite.client.util.Text;
 final class ClickLine
 {
 	static final String PLAYER = "player";
+	private static final String ARROW = "->";
 	/** Interface id of a click that is not on a widget. */
 	static final int NO_INTERFACE = -1;
 	/** Item id written for a click that is not on an item. */
@@ -24,7 +25,17 @@ final class ClickLine
 	 * Redaction is an allowlist: a target or option is written as-is only when it comes from a source
 	 * known never to show another player's name. Everything else (any other interface, entries added by
 	 * other plugins, world entities such as boats, interfaces Jagex adds later) is written as "player".
+	 *
+	 * A trusted source is not enough on its own, because another plugin can rewrite the text of the game's own
+	 * entry. The text must also be one of the words below or match what the game defines (see GameText).
 	 */
+
+	/** Options the game uses that are not defined on the clicked thing itself. */
+	private static final Set<String> GAME_WORDS = ImmutableSet.of(
+		"Walk here", "Cancel", "Set heading", "Use", "Cast", "Examine", "Take",
+		// On other players
+		"Attack", "Follow", "Trade with", "Challenge", "Fight", "Report"
+	);
 
 	/** Game-defined actions whose option is a game verb (Attack, Trade with) and whose target, if any, is a player's name. */
 	private static final Set<MenuAction> PLAYER_TARGET_ACTIONS = EnumSet.of(
@@ -146,10 +157,13 @@ final class ClickLine
 	 * @param target        the cleaned target
 	 * @param entryIsPlayer the menu entry points at a Player actor
 	 * @param interfaceId   the clicked widget's interface, or {@link #NO_INTERFACE}
-	 * @return the target if it comes from a source known never to show a player's name, otherwise "player"
-	 *         (keeping our own selected spell or item in "Spell -> thing")
+	 * @param clicked       the game's own text for the clicked thing
+	 * @param selection     the game's own text for our selected spell or item
+	 * @return the target if it comes from a source known never to show a player's name and matches the game's own
+	 *         text, otherwise "player". Each side of "Spell -> thing" is checked separately.
 	 */
-	static String redactTarget(MenuAction type, String target, boolean entryIsPlayer, int interfaceId)
+	static String redactTarget(MenuAction type, String target, boolean entryIsPlayer, int interfaceId,
+		GameText clicked, GameText selection)
 	{
 		if (target.isEmpty())
 		{
@@ -160,25 +174,26 @@ final class ClickLine
 			|| PLAYER_TARGET_ACTIONS.contains(type)
 			|| type == MenuAction.RUNELITE_PLAYER;
 
-		if (!playerTarget && isTrustedSource(type, interfaceId))
-		{
-			return target;
-		}
+		boolean trusted = !playerTarget && isTrustedSource(type, interfaceId);
 
-		// "Ice Barrage -> Name" keeps the spell or item and drops the rest
-		int arrow = target.lastIndexOf("->");
+		int arrow = target.lastIndexOf(ARROW);
 		if (arrow >= 0 && TARGETED_ACTIONS.contains(type))
 		{
-			return target.substring(0, arrow).trim() + " -> " + PLAYER;
+			String selected = target.substring(0, arrow).trim();
+			String thing = target.substring(arrow + ARROW.length()).trim();
+			return (selection.hasName(selected) ? selected : PLAYER)
+				+ " " + ARROW + " "
+				+ (trusted && clicked.hasName(thing) ? thing : PLAYER);
 		}
-		return PLAYER;
+		return trusted && clicked.hasName(target) ? target : PLAYER;
 	}
 
 	/**
+	 * @param clicked the game's own text for the clicked thing
 	 * @return the option if it is a game verb from a trusted source, otherwise "player". Options in other
-	 *         interfaces and options added by other plugins could carry a name, so they are not kept.
+	 *         interfaces and options added or rewritten by other plugins could carry a name, so they are not kept.
 	 */
-	static String redactOption(MenuAction type, String option, int interfaceId)
+	static String redactOption(MenuAction type, String option, int interfaceId, GameText clicked)
 	{
 		if (option.isEmpty())
 		{
@@ -186,7 +201,7 @@ final class ClickLine
 		}
 		boolean trusted = isTrustedSource(type, interfaceId)
 			|| (interfaceId == NO_INTERFACE && PLAYER_TARGET_ACTIONS.contains(type));
-		return trusted ? option : PLAYER;
+		return trusted && (GAME_WORDS.contains(option) || clicked.hasOption(option)) ? option : PLAYER;
 	}
 
 	private static boolean isTrustedSource(MenuAction type, int interfaceId)
@@ -198,9 +213,14 @@ final class ClickLine
 		}
 		if (interfaceId != NO_INTERFACE)
 		{
-			return SAFE_INTERFACES.contains(interfaceId);
+			return isSafeInterface(interfaceId);
 		}
 		return TRUSTED_WORLD_ACTIONS.contains(type);
+	}
+
+	static boolean isSafeInterface(int interfaceId)
+	{
+		return SAFE_INTERFACES.contains(interfaceId);
 	}
 
 	/** A menu entry added by a RuneLite plugin rather than by the game. */

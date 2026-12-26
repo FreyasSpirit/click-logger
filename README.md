@@ -17,10 +17,13 @@ By default only combat clicks are logged. Skilling and other clicks can be turne
   prayers, spellbook, combat options, orbs, bank, seed vault, shop, Grand Exchange and make-X menus. In every other interface
   (chat, friends, clan, trade, raid parties, house boards and any interface added later), and for menu entries added
   by other plugins, both the option and the target are written as `player`. Item ids are still logged there.
+  Even from those sources, text is only kept if it matches what the game itself defines for the thing you clicked,
+  because other plugins can rewrite the game's own menu text. For example, Pet Info adds the owner's name to a pet's
+  Examine option. A harmless label that another plugin has changed may therefore also show as `player`.
   Other players' hitsplats are never written. Hitsplats you deal or take are used only to time the combat window.
 - It never logs clicks on the Bank PIN interface, and writes nothing while you are not logged in.
 - It never uploads anything. The logs stay on your computer.
-- It does not record mouse movement, mouse position or keyboard input.
+- It does not record mouse movement, mouse position, keyboard input or map coordinates.
 
 ## Settings
 
@@ -93,8 +96,8 @@ Each click is one tab-separated line:
 |---|---|
 | `player` | Your own name, written exactly as Combat Logger writes it |
 | `MENU` | Marks a click line |
-| `option` | Menu option, such as `Attack`, `Eat`, `Wield`, `Walk here`, `Chop down`. `player` if it comes from an interface or plugin not known to be free of player names |
-| `target` | Menu target with colour tags removed. Other players' names, and any target from an interface or plugin not known to be free of player names, are written as `player` |
+| `option` | Menu option, such as `Attack`, `Eat`, `Wield`, `Walk here`, `Chop down`. `player` if it comes from an interface or plugin not known to be free of player names, or doesn't match the game's own text |
+| `target` | Menu target with colour tags removed. Other players' names, and any target from an interface or plugin not known to be free of player names or that doesn't match the game's own text, are written as `player` |
 | `menuActionType` | RuneLite `MenuAction` name, such as `NPC_SECOND_OPTION`, `CC_OP`, `WALK` |
 | `itemId` | Item id for inventory, worn, bank and ground-item clicks, or `-1` |
 | `npc` | `<npcId>-<npcIndex>`, as Combat Logger writes NPCs, so clicks join to its NPC lines; `-` if no NPC |

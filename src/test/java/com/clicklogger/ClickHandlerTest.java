@@ -19,10 +19,12 @@ import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Hitsplat;
 import net.runelite.api.HitsplatID;
+import net.runelite.api.ItemComposition;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
 import net.runelite.api.NPC;
 import net.runelite.api.NPCComposition;
+import net.runelite.api.ObjectComposition;
 import net.runelite.api.Player;
 import net.runelite.api.events.CommandExecuted;
 import net.runelite.api.events.GameStateChanged;
@@ -51,6 +53,7 @@ public class ClickHandlerTest
 {
 	private static final int TICK = 1000;
 	private static final int COMBAT_WINDOW_TICKS = 50;
+	private static final int OBJECT_ID = 8143;
 
 	// Positions of the tab-separated fields in a click line
 	private static final int OPTION_FIELD = 3;
@@ -84,6 +87,10 @@ public class ClickHandlerTest
 		when(client.getTickCount()).thenReturn(TICK);
 		when(localPlayer.getName()).thenReturn("Me");
 		when(config.logNonCombatClicks()).thenReturn(true);
+
+		ItemComposition shark = mock(ItemComposition.class);
+		when(shark.getName()).thenReturn("Shark");
+		when(client.getItemDefinition(385)).thenReturn(shark);
 
 		plugin.startUp();
 		writer = writerConstruction.constructed().get(0);
@@ -187,15 +194,103 @@ public class ClickHandlerTest
 	@Test
 	public void spellOnPlayerKeepsOnlyTheSpell()
 	{
+		selectWidget(InterfaceID.MAGIC_SPELLBOOK, "<col=00ff00>Ice Barrage</col>");
 		click(entry(MenuAction.WIDGET_TARGET_ON_PLAYER, "Cast", "<col=00ff00>Ice Barrage</col> -> Zezima (level-126)"));
 		assertEquals("Ice Barrage -> player", writtenFields()[TARGET_FIELD]);
+	}
+
+	@Test
+	public void selectionFromUnsafeInterfaceIsRedacted()
+	{
+		selectWidget(InterfaceID.FRIENDS, "Zezima");
+		click(entry(MenuAction.WIDGET_TARGET_ON_PLAYER, "Use", "Zezima -> Zezima"));
+		assertEquals("player -> player", writtenFields()[TARGET_FIELD]);
+	}
+
+	@Test
+	public void petOwnerAddedToExamineIsRedacted()
+	{
+		// What the Pet Info plugin does to the game's own entry
+		NPC pet = npc("Giant Squirrel", "Pick-up");
+		click(npcEntry(MenuAction.EXAMINE_NPC, "Examine Zezima's", "<col=ffff00>Giant Squirrel</col>", pet));
+		String[] fields = writtenFields();
+		assertEquals("player", fields[OPTION_FIELD]);
+		assertEquals("Giant Squirrel", fields[TARGET_FIELD]);
+	}
+
+	@Test
+	public void rewrittenItemTextIsRedacted()
+	{
+		MenuEntry entry = inventoryEntry();
+		when(entry.getOption()).thenReturn("Give to Zezima");
+		when(entry.getTarget()).thenReturn("Zezima's Shark");
+		click(entry);
+		String[] fields = writtenFields();
+		assertEquals("player", fields[OPTION_FIELD]);
+		assertEquals("player", fields[TARGET_FIELD]);
+		assertEquals("385", fields[ITEM_ID_FIELD]);
+	}
+
+	@Test
+	public void bankWidgetsWithoutAnItemKeepOnlyTheirOption()
+	{
+		// Bank tag tabs are named with free text
+		click(widgetEntry(InterfaceID.BANKMAIN, "View tag tab", "Zezima", ClickLine.NO_ITEM));
+		String[] fields = writtenFields();
+		assertEquals("View tag tab", fields[OPTION_FIELD]);
+		assertEquals("player", fields[TARGET_FIELD]);
+	}
+
+	@Test
+	public void spellbookNamesAreKept()
+	{
+		click(widgetEntry(InterfaceID.MAGIC_SPELLBOOK, "Cast", "<col=00ff00>Ice Barrage</col>", ClickLine.NO_ITEM));
+		assertEquals("Ice Barrage", writtenFields()[TARGET_FIELD]);
+	}
+
+	@Test
+	public void subMenuOptionsAreKept()
+	{
+		MenuEntry entry = widgetEntry(InterfaceID.INVENTORY, "Teleports", "Shark", 385);
+		Widget widget = entry.getWidget();
+		when(widget.getSubOps()).thenReturn(new String[][]{null, {"Hosidius"}});
+		when(entry.getOption()).thenReturn("Hosidius");
+		click(entry);
+		assertEquals("Hosidius", writtenFields()[OPTION_FIELD]);
+	}
+
+	@Test
+	public void objectTextComesFromItsCurrentState()
+	{
+		ObjectComposition current = mock(ObjectComposition.class);
+		when(current.getName()).thenReturn("Irit leaf");
+		when(current.getActions()).thenReturn(new String[]{"Pick", null});
+		ObjectComposition patch = mock(ObjectComposition.class);
+		when(patch.getImpostorIds()).thenReturn(new int[]{1});
+		when(patch.getImpostor()).thenReturn(current);
+		when(client.getObjectDefinition(OBJECT_ID)).thenReturn(patch);
+		MenuEntry entry = entry(MenuAction.GAME_OBJECT_FIRST_OPTION, "Pick", "<col=ffff>Irit leaf");
+		when(entry.getIdentifier()).thenReturn(OBJECT_ID);
+		click(entry);
+		String[] fields = writtenFields();
+		assertEquals("Pick", fields[OPTION_FIELD]);
+		assertEquals("Irit leaf", fields[TARGET_FIELD]);
+	}
+
+	@Test
+	public void groundItemKeepsNameAndQuantity()
+	{
+		MenuEntry entry = entry(MenuAction.GROUND_ITEM_THIRD_OPTION, "Take", "<col=ff9040>Shark</col> (12)");
+		when(entry.getIdentifier()).thenReturn(385);
+		click(entry);
+		assertEquals("Shark (12)", writtenFields()[TARGET_FIELD]);
 	}
 
 	@Test
 	public void npcClickKeepsNameAndNpcKey()
 	{
 		MenuEntry entry = entry(MenuAction.NPC_SECOND_OPTION, "Attack", "<col=ffff00>Goblin<col=ff00> (level-2)");
-		NPC npc = mock(NPC.class);
+		NPC npc = npc("Goblin", "Attack");
 		when(npc.getId()).thenReturn(3029);
 		when(npc.getIndex()).thenReturn(12345);
 		when(entry.getNpc()).thenReturn(npc);
@@ -399,9 +494,25 @@ public class ClickHandlerTest
 		when(localPlayer.getInteracting()).thenReturn(npc);
 	}
 
+	private void selectWidget(int interfaceId, String name)
+	{
+		Widget selected = mock(Widget.class);
+		when(selected.getId()).thenReturn(WidgetUtil.packComponentId(interfaceId, 0));
+		// Only read when the interface is safe
+		lenient().when(selected.getName()).thenReturn(name);
+		lenient().when(selected.getItemId()).thenReturn(ClickLine.NO_ITEM);
+		when(client.getSelectedWidget()).thenReturn(selected);
+	}
+
 	private static NPC npcOffering(String action)
 	{
+		return npc("Goblin", action);
+	}
+
+	private static NPC npc(String name, String action)
+	{
 		NPCComposition composition = mock(NPCComposition.class);
+		when(composition.getName()).thenReturn(name);
 		when(composition.getActions()).thenReturn(new String[]{null, action});
 		NPC npc = mock(NPC.class);
 		when(npc.getTransformedComposition()).thenReturn(composition);
@@ -410,7 +521,12 @@ public class ClickHandlerTest
 
 	private static MenuEntry npcEntry(MenuAction type, String option, NPC npc)
 	{
-		MenuEntry entry = entry(type, option, "Goblin");
+		return npcEntry(type, option, "Goblin", npc);
+	}
+
+	private static MenuEntry npcEntry(MenuAction type, String option, String target, NPC npc)
+	{
+		MenuEntry entry = entry(type, option, target);
 		when(entry.getNpc()).thenReturn(npc);
 		return entry;
 	}
@@ -431,6 +547,8 @@ public class ClickHandlerTest
 	{
 		Widget widget = mock(Widget.class);
 		when(widget.getId()).thenReturn(WidgetUtil.packComponentId(interfaceId, 0));
+		when(widget.getActions()).thenReturn(new String[]{null, option});
+		when(widget.getName()).thenReturn(target);
 		MenuEntry entry = entry(MenuAction.CC_OP, option, target);
 		when(entry.getWidget()).thenReturn(widget);
 		when(entry.getItemId()).thenReturn(itemId);
