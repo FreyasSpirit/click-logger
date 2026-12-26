@@ -183,7 +183,13 @@ final class GameText
 		}
 		for (int i = 0; i < ops.getNumOps(); i++)
 		{
-			addAll(builder, ops.getOp(i));
+			String op = ops.getOp(i);
+			if (op == null)
+			{
+				// The client throws a NullPointerException when asked for the sub-options of an empty slot
+				continue;
+			}
+			addAll(builder, op);
 			addAll(builder, ops.getSubOps(i));
 		}
 	}

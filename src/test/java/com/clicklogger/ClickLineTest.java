@@ -161,6 +161,22 @@ public class ClickLineTest
 	}
 
 	@Test
+	public void bankAmountsAreKeptButNothingElseAfterThem()
+	{
+		assertEquals("Withdraw-1", bankOption("Withdraw-1"));
+		assertEquals("Withdraw-10000", bankOption("Withdraw-10000"));
+		assertEquals("Withdraw-All-but-1", bankOption("Withdraw-All-but-1"));
+		assertEquals("Deposit-X", bankOption("Deposit-X"));
+		assertEquals("player", bankOption("Withdraw-Zezima"));
+		assertEquals("player", bankOption("Withdraw-1 for Zezima"));
+	}
+
+	private static String bankOption(String option)
+	{
+		return ClickLine.redactOption(MenuAction.CC_OP, option, InterfaceID.BANKMAIN, GameText.NONE);
+	}
+
+	@Test
 	public void rewrittenTargetsAreRedacted()
 	{
 		GameText goblin = new GameText(ImmutableSet.of(), ImmutableSet.of("Goblin"));

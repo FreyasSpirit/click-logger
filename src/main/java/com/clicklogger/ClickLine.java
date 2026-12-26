@@ -3,6 +3,7 @@ package com.clicklogger;
 import com.google.common.collect.ImmutableSet;
 import java.util.EnumSet;
 import java.util.Set;
+import java.util.regex.Pattern;
 import net.runelite.api.MenuAction;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.client.util.Text;
@@ -36,6 +37,9 @@ final class ClickLine
 		// On other players
 		"Attack", "Follow", "Trade with", "Challenge", "Fight", "Report"
 	);
+
+	/** Bank options. The clicked widget doesn't always list them, but with only an amount they can't hold a name. */
+	private static final Pattern BANK_AMOUNT_OPTION = Pattern.compile("(Withdraw|Deposit)-(\\d+|X|All|All-but-1)");
 
 	/** Game-defined actions whose option is a game verb (Attack, Trade with) and whose target, if any, is a player's name. */
 	private static final Set<MenuAction> PLAYER_TARGET_ACTIONS = EnumSet.of(
@@ -201,7 +205,10 @@ final class ClickLine
 		}
 		boolean trusted = isTrustedSource(type, interfaceId)
 			|| (interfaceId == NO_INTERFACE && PLAYER_TARGET_ACTIONS.contains(type));
-		return trusted && (GAME_WORDS.contains(option) || clicked.hasOption(option)) ? option : PLAYER;
+		boolean gameOption = GAME_WORDS.contains(option)
+			|| BANK_AMOUNT_OPTION.matcher(option).matches()
+			|| clicked.hasOption(option);
+		return trusted && gameOption ? option : PLAYER;
 	}
 
 	private static boolean isTrustedSource(MenuAction type, int interfaceId)

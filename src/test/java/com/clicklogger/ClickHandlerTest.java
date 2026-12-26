@@ -16,6 +16,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import net.runelite.api.Client;
+import net.runelite.api.EntityOps;
 import net.runelite.api.GameState;
 import net.runelite.api.Hitsplat;
 import net.runelite.api.HitsplatID;
@@ -275,6 +276,28 @@ public class ClickHandlerTest
 		String[] fields = writtenFields();
 		assertEquals("Pick", fields[OPTION_FIELD]);
 		assertEquals("Irit leaf", fields[TARGET_FIELD]);
+	}
+
+	@Test
+	public void emptyOptionSlotsAndSubOptionsAreHandled()
+	{
+		EntityOps teleports = mock(EntityOps.class);
+		when(teleports.getNumOps()).thenReturn(1);
+		when(teleports.getOp(0)).thenReturn("Weiss");
+		// As the real client does: slot 0 is empty, and asking for its sub-options throws
+		EntityOps ops = mock(EntityOps.class);
+		when(ops.getNumOps()).thenReturn(2);
+		lenient().when(ops.getSubOps(0)).thenThrow(new NullPointerException("empty slot"));
+		when(ops.getOp(1)).thenReturn("Teleport");
+		when(ops.getSubOps(1)).thenReturn(teleports);
+		ObjectComposition nexus = mock(ObjectComposition.class);
+		when(nexus.getOps()).thenReturn(ops);
+		when(nexus.getName()).thenReturn("Portal Nexus");
+		when(client.getObjectDefinition(OBJECT_ID)).thenReturn(nexus);
+		MenuEntry entry = entry(MenuAction.GAME_OBJECT_FIRST_OPTION, "Weiss", "Portal Nexus");
+		when(entry.getIdentifier()).thenReturn(OBJECT_ID);
+		click(entry);
+		assertEquals("Weiss", writtenFields()[OPTION_FIELD]);
 	}
 
 	@Test
