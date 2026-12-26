@@ -4,7 +4,8 @@ Writes your own menu clicks to a local text log, in the same line format as the
 Combat Logger Plugin Hub plugin. Both logs use `client.getTickCount()`, so you can merge them by tick
 and see what you clicked on each tick of a fight.
 
-By default only combat clicks are logged. Skilling and other clicks can be turned on, and can go to a separate file.
+Combat clicks and other clicks, such as skilling and banking, are logged to separate files. Either kind can be turned
+off.
 
 ## What it never does
 
@@ -31,7 +32,7 @@ By default only combat clicks are logged. Skilling and other clicks can be turne
 | Setting | Default | What it does |
 |---|---|---|
 | Log combat clicks | on | Log clicks in combat |
-| Log non-combat clicks | off | Also log clicks outside combat (skilling, banking). Larger logs: about 0.6-0.9 MB per hour for tick manipulation. |
+| Log non-combat clicks | on | Also log clicks outside combat (skilling, banking). Larger logs: about 0.6-0.9 MB per hour for tick manipulation. |
 | Separate skilling log | on | Write non-combat clicks to a separate skilling log |
 | Combat window | 50 ticks (10-200) | Ticks after the last hitsplat that still count as combat |
 

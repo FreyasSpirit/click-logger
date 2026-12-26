@@ -2,6 +2,7 @@ package com.clicklogger;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.Answers.CALLS_REAL_METHODS;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -360,6 +361,17 @@ public class ClickHandlerTest
 	// Settings and combat
 
 	@Test
+	public void bothKindsOfClickAreLoggedToSeparateFilesByDefault()
+	{
+		ClickLoggerConfig defaults = new ClickLoggerConfig()
+		{
+		};
+		assertTrue(defaults.logCombatClicks());
+		assertTrue(defaults.logNonCombatClicks());
+		assertTrue(defaults.splitNonCombatLog());
+	}
+
+	@Test
 	public void nonCombatClicksAreNotLoggedWhenTurnedOff()
 	{
 		when(config.logNonCombatClicks()).thenReturn(false);
@@ -458,7 +470,7 @@ public class ClickHandlerTest
 	}
 
 	@Test
-	public void attackClickIsLoggedWithDefaultSettings()
+	public void attackClickIsLoggedWithNonCombatClicksOff()
 	{
 		// Lenient because a combat click should never get as far as reading this setting
 		lenient().when(config.logNonCombatClicks()).thenReturn(false);

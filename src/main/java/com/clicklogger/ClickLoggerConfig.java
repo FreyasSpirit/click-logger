@@ -25,12 +25,12 @@ public interface ClickLoggerConfig extends Config
 	@ConfigItem(
 		keyName = "logNonCombatClicks",
 		name = "Log non-combat clicks",
-		description = "Also log clicks outside combat (skilling, banking). Larger logs: about 0.6-0.9 MB per hour for tick manipulation.",
+		description = "Also log clicks outside combat (skilling, banking). Makes larger logs: about 0.6-0.9 MB per hour for tick manipulation.",
 		position = 1
 	)
 	default boolean logNonCombatClicks()
 	{
-		return false;
+		return true;
 	}
 
 	@ConfigItem(
