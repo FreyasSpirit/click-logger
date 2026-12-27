@@ -358,6 +358,82 @@ public class ClickHandlerTest
 		assertEquals("3029-12345", fields[NPC_FIELD]);
 	}
 
+	// Worn items, whose id is on a child of the clicked slot
+
+	@Test
+	public void wornItemKeepsItsNameAndId()
+	{
+		click(wornEntry("Remove", "<col=ff9040>Shark</col>", 385));
+		String[] fields = writtenFields();
+		assertEquals("Remove", fields[OPTION_FIELD]);
+		assertEquals("Shark", fields[TARGET_FIELD]);
+		assertEquals("385", fields[ITEM_ID_FIELD]);
+	}
+
+	@Test
+	public void wornTeleportWithoutTargetKeepsItsItemId()
+	{
+		click(wornEntry("Home", "", 385));
+		String[] fields = writtenFields();
+		assertEquals("Home", fields[OPTION_FIELD]);
+		assertEquals("", fields[TARGET_FIELD]);
+		assertEquals("385", fields[ITEM_ID_FIELD]);
+	}
+
+	@Test
+	public void wornItemOnTheBankScreenKeepsItsNameAndId()
+	{
+		MenuEntry entry = widgetEntry(InterfaceID.BANKMAIN, "Remove", "<col=ff9040>Shark</col>", ClickLine.NO_ITEM);
+		Widget slot = entry.getWidget();
+		when(slot.getId()).thenReturn(InterfaceID.Bankmain.WORNSLOT0);
+		putItemInSlot(slot, 385);
+		click(entry);
+		String[] fields = writtenFields();
+		// The bank is not trusted to describe its own options, so only the item is kept
+		assertEquals("player", fields[OPTION_FIELD]);
+		assertEquals("Shark", fields[TARGET_FIELD]);
+		assertEquals("385", fields[ITEM_ID_FIELD]);
+	}
+
+	@Test
+	public void otherBankWidgetsDoNotTakeAnItemIdFromTheirChildren()
+	{
+		MenuEntry entry = widgetEntry(InterfaceID.BANKMAIN, "View tab", "", ClickLine.NO_ITEM);
+		Widget item = mock(Widget.class);
+		// Lenient because the plugin should never look at this child
+		lenient().when(item.getItemId()).thenReturn(385);
+		lenient().when(entry.getWidget().getChild(1)).thenReturn(item);
+		click(entry);
+		assertEquals("-1", writtenFields()[ITEM_ID_FIELD]);
+	}
+
+	@Test
+	public void wornSlotWithoutAnItemWidgetHasNoItemId()
+	{
+		click(widgetEntry(InterfaceID.WORNITEMS, "Remove", "", ClickLine.NO_ITEM));
+		assertEquals("-1", writtenFields()[ITEM_ID_FIELD]);
+	}
+
+	@Test
+	public void emptyWornSlotHasNoItemId()
+	{
+		click(wornEntry("Remove", "", ClickLine.NO_ITEM));
+		assertEquals("-1", writtenFields()[ITEM_ID_FIELD]);
+	}
+
+	@Test
+	public void rewrittenWornItemTextIsRedacted()
+	{
+		MenuEntry entry = wornEntry("Remove", "<col=ff9040>Shark</col>", 385);
+		when(entry.getOption()).thenReturn("Give to Zezima");
+		when(entry.getTarget()).thenReturn("Zezima's Shark");
+		click(entry);
+		String[] fields = writtenFields();
+		assertEquals("player", fields[OPTION_FIELD]);
+		assertEquals("player", fields[TARGET_FIELD]);
+		assertEquals("385", fields[ITEM_ID_FIELD]);
+	}
+
 	// Settings and combat
 
 	@Test
@@ -610,6 +686,21 @@ public class ClickHandlerTest
 	private static MenuEntry inventoryEntry()
 	{
 		return widgetEntry(InterfaceID.INVENTORY, "Eat", "<col=ff9040>Shark</col>", 385);
+	}
+
+	/** A click on a worn equipment slot. As in the real client, only the slot's child has the item id. */
+	private static MenuEntry wornEntry(String option, String target, int itemId)
+	{
+		MenuEntry entry = widgetEntry(InterfaceID.WORNITEMS, option, target, ClickLine.NO_ITEM);
+		putItemInSlot(entry.getWidget(), itemId);
+		return entry;
+	}
+
+	private static void putItemInSlot(Widget slot, int itemId)
+	{
+		Widget item = mock(Widget.class);
+		when(item.getItemId()).thenReturn(itemId);
+		when(slot.getChild(1)).thenReturn(item);
 	}
 
 	private static MenuEntry widgetEntry(int interfaceId, String option, String target, int itemId)

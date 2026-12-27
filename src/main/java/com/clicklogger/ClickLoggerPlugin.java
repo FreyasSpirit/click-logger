@@ -1,10 +1,12 @@
 package com.clicklogger;
 
+import com.google.common.collect.ImmutableSet;
 import com.google.inject.Provides;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
@@ -46,11 +48,28 @@ import net.runelite.client.plugins.PluginDescriptor;
 )
 public class ClickLoggerPlugin extends Plugin
 {
-	static final String VERSION = "1.0.0";
+	static final String VERSION = "1.0.1";
 	private static final int FLUSH_EVERY_TICKS = 5;
 	private static final String NEWLOG_COMMAND = "newlog";
 	/** Windows device names, which RuneLite's Filepath refuses as folder names (any case). */
 	private static final Pattern RESERVED_NAME = Pattern.compile("(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])");
+	/** Index of the child widget that holds the item in a worn equipment slot. */
+	private static final int WORN_SLOT_ITEM_CHILD = 1;
+	/** The worn equipment slots shown on the bank screen. */
+	private static final Set<Integer> BANK_WORN_SLOTS = ImmutableSet.of(
+		InterfaceID.Bankmain.WORNSLOT0,
+		InterfaceID.Bankmain.WORNSLOT1,
+		InterfaceID.Bankmain.WORNSLOT2,
+		InterfaceID.Bankmain.WORNSLOT3,
+		InterfaceID.Bankmain.WORNSLOT4,
+		InterfaceID.Bankmain.WORNSLOT5,
+		InterfaceID.Bankmain.WORNSLOT7,
+		InterfaceID.Bankmain.WORNSLOT9,
+		InterfaceID.Bankmain.WORNSLOT10,
+		InterfaceID.Bankmain.WORNSLOT12,
+		InterfaceID.Bankmain.WORNSLOT13,
+		InterfaceID.Bankmain.EXTRA_QUIVER_SLOT
+	);
 
 	@Inject
 	private Client client;
@@ -214,6 +233,10 @@ public class ClickLoggerPlugin extends Plugin
 		boolean entryIsPlayer = entry.getPlayer() != null || entry.getActor() instanceof Player;
 
 		int itemId = ClickLine.itemId(type, event.getItemId(), event.getId(), interfaceId);
+		if (itemId == ClickLine.NO_ITEM && isWornSlot(widget, interfaceId))
+		{
+			itemId = wornItemId(widget);
+		}
 
 		GameText clicked = GameText.ofClick(client, type, npc, widget, event.getId(), itemId);
 		String option = ClickLine.redactOption(type, ClickLine.clean(event.getMenuOption()), interfaceId, clicked);
@@ -236,6 +259,22 @@ public class ClickLoggerPlugin extends Plugin
 	{
 		sessionPlayer = player;
 		writer.startSession(player, folderName(ClickLine.clean(player)), System.currentTimeMillis());
+	}
+
+	private static boolean isWornSlot(Widget widget, int interfaceId)
+	{
+		return interfaceId == InterfaceID.WORNITEMS
+			|| (widget != null && BANK_WORN_SLOTS.contains(widget.getId()));
+	}
+
+	/**
+	 * The item in a worn equipment slot, or {@link ClickLine#NO_ITEM} if the slot is empty. The click event has no
+	 * item id for these, because the clicked widget is the slot and the item is on one of its children.
+	 */
+	private static int wornItemId(Widget slot)
+	{
+		Widget item = slot.getChild(WORN_SLOT_ITEM_CHILD);
+		return item == null ? ClickLine.NO_ITEM : item.getItemId();
 	}
 
 	private boolean isBankPinOpen()

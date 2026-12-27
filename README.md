@@ -84,7 +84,7 @@ For example, `8505 11-29-2026 10:05:09 Z-0700` followed by a tab. The timestamp 
 The first two lines of each file are:
 
 ```
-<prefix>Click Logger version 1.0.0
+<prefix>Click Logger version 1.0.1
 <prefix>Logged in player is <your name>
 ```
 
