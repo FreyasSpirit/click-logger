@@ -371,6 +371,16 @@ public class ClickHandlerTest
 	}
 
 	@Test
+	public void wornItemNamedDifferentlyFromItsDefinitionKeepsItsName()
+	{
+		// The definition of item 385 is named "Shark"
+		click(wornEntry("Remove", "<col=ff9040>Worn shark</col>", 385));
+		String[] fields = writtenFields();
+		assertEquals("Worn shark", fields[TARGET_FIELD]);
+		assertEquals("385", fields[ITEM_ID_FIELD]);
+	}
+
+	@Test
 	public void wornTeleportWithoutTargetKeepsItsItemId()
 	{
 		click(wornEntry("Home", "", 385));
@@ -381,7 +391,7 @@ public class ClickHandlerTest
 	}
 
 	@Test
-	public void wornItemOnTheBankScreenKeepsItsNameAndId()
+	public void wornItemOnTheBankScreenKeepsItsId()
 	{
 		MenuEntry entry = widgetEntry(InterfaceID.BANKMAIN, "Remove", "<col=ff9040>Shark</col>", ClickLine.NO_ITEM);
 		Widget slot = entry.getWidget();
@@ -389,9 +399,9 @@ public class ClickHandlerTest
 		putItemInSlot(slot, 385);
 		click(entry);
 		String[] fields = writtenFields();
-		// The bank is not trusted to describe its own options, so only the item is kept
+		// The bank is not trusted to describe itself, and the event has no item to check the name against
 		assertEquals("player", fields[OPTION_FIELD]);
-		assertEquals("Shark", fields[TARGET_FIELD]);
+		assertEquals("player", fields[TARGET_FIELD]);
 		assertEquals("385", fields[ITEM_ID_FIELD]);
 	}
 

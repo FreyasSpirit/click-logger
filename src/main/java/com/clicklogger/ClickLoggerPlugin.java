@@ -233,15 +233,19 @@ public class ClickLoggerPlugin extends Plugin
 		boolean entryIsPlayer = entry.getPlayer() != null || entry.getActor() instanceof Player;
 
 		int itemId = ClickLine.itemId(type, event.getItemId(), event.getId(), interfaceId);
-		if (itemId == ClickLine.NO_ITEM && isWornSlot(widget, interfaceId))
-		{
-			itemId = wornItemId(widget);
-		}
 
 		GameText clicked = GameText.ofClick(client, type, npc, widget, event.getId(), itemId);
 		String option = ClickLine.redactOption(type, ClickLine.clean(event.getMenuOption()), interfaceId, clicked);
 		String target = ClickLine.redactTarget(type, ClickLine.clean(event.getMenuTarget()), entryIsPlayer, interfaceId,
 			clicked, GameText.ofSelection(client));
+
+		// Only after redaction: with an item id, the target would be compared with the item definition's name instead
+		// of the slot's own, and a worn item whose two names differ would be written as "player"
+		if (itemId == ClickLine.NO_ITEM && isWornSlot(widget, interfaceId))
+		{
+			itemId = wornItemId(widget);
+		}
+
 		String npcField = npc == null ? ClickLine.NO_NPC : ClickLine.npcField(npc.getId(), npc.getIndex());
 		String typeName = type == null ? "UNKNOWN" : type.name();
 
